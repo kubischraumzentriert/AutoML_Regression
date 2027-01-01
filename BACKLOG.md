@@ -593,3 +593,34 @@ Count-/Tweedie-Projekt sie bestaetigt.
 | 32 Concept-Drift ueber mehrere Zeitperioden (rollierend statt ein einzelner Train/Test-Split) | Klassifikation+Regression (Modul, 13/11 synthetische Checks je Template) + `beijing-air-quality-panel` (1 reales Projekt) | erledigt (2026-09-16) - neues `rolling_drift_diagnosis.R` (beide Templates, identisch, baut auf `univariate_drift.R` auf): `assign_time_windows()` + `rolling_univariate_drift()` + `drift_trend_test()` (Spearman-Trend-Test, unterscheidet systematischen Trend von einmaligem Fenster-Rauschen). Reale Anwendung an Beijing (8 Zeitfenster ueber 4 Jahre): Drift-Staerke oszilliert klar zwischen Sommer (~0,08-0,14) und Winter (~0,23-0,24), Trend-Test findet exakt rho=0,000 - reine Saisonalitaet, kein Klimatrend. Genau die Unterscheidung demonstriert, fuer die das Modul gebaut wurde |
 | 33 Experiment-Planner (PyExperimenter-inspiriert, JOSS-Kandidat #4) - Config-Hash-basierte Staleness-Erkennung fuer stillen Konfigurationsdrift zwischen parallelen Tuning-Armen | Klassifikation (Modul + CI-Fixture-Nachweis, urspruenglicher s6e9-Fund) + `beijing-air-quality-panel` (2026-09-28, erste ECHTE Projektanwendung) | erledigt (2026-09-28), ADR-003 erfuellt - `planned_experiment`-Tabelle/`v_planned_experiments`-View + `modules/experiment_planner.R` von Klassifikation hierher zurueckgefuehrt (identisch), in `100_lightgbm_tuning.R` verdrahtet (Klassifikations-Template UND Beijing-Projekt). Am Beijing-Projekt real getestet: (1) ein voller echter Tuning-Lauf (360.966-Zeilen-Aufgabe) legte den Planungseintrag an und schloss ihn korrekt mit verknuepfter `run_id` ab; (2) direkter Nachbau des urspruenglichen s6e9-Fehlerfalls GEGEN DIE ECHTE PROJEKT-DB (simulierter Konfigurationswechsel ohne Rerun) setzte den bestehenden 'done'-Eintrag automatisch auf 'stale' - der Mechanismus faengt den Zielfehler nachweislich auch ausserhalb synthetischer Tests. Details: `docs/research/JOSS_TECHNIQUE_WATCH.md` Kandidat 4 (Klassifikations-Repo) und `ML_Learning/beijing-air-quality-panel/README.md`. |
 | 34 Label-Update-Frequenz-Check - Rohdaten-Zeilenfrequenz hoeher als die Aktualisierungsfrequenz der Zielspalte, ein bekannter Leak-Fallstrick bei Sensor-/Prozessdaten mit periodischen Labor-/Batch-Messwerten | `kaggle-mining-process-quality` (1, 2026-09-30) | **1-Projekt-Kandidat, ADR-003-Backport offen** - neues `modules/label_update_frequency.R` (`check_label_update_frequency()`/`report_label_update_frequency()`), 9 synthetische Checks gruen (`test_label_update_frequency.R`), gegen echte Rohdaten nachgerechnet (reproduziert exakt den 93,9%-Befund). Anlass: Kaggle "Quality Prediction in a Mining Process" - 737 453 Zeilen im 20-Sekunden-Takt, Labor-Zielspalte aber nur stuendlich aktualisiert; 93,9% der Rohzeilen teilten den Zielwert mit der Vorzeile. Ein Random-Split haette Zeilen derselben Update-Periode in Train UND Test verteilt. Fix im Projekt: Aggregation auf die natuerliche Update-Granularitaet (Stunde, 737k -> 4097 Zeilen). Funktion ist additiv (kein Seiteneffekt auf bestehende Workflows), aber noch nicht in eine Standard-Skript-Reihenfolge (z.B. 012/013) verdrahtet und noch nicht an einem 2. unabhaengigen Projekt bestaetigt - siehe `WORKFLOW_GUARDS.md` Abschnitt 8. |
+# S7E1: Erkenntnisse fuer reale Regression
+
+- [x] Optionales Modul `modules/target_transform_validation.R` fuer
+  Log-Smearing, gepaarten Vergleich und Fehlerkonzentration ergaenzt;
+  synthetische Funktionstests bestanden. Kein Eingriff in Standardtraining.
+- [ ] Die Modulintegration auf den drei Projekten separat reproduzieren;
+  bisherige Projektversuche nutzten eigene Skripte. Holdout-Gate ist eine
+  Entscheidungshilfe, kein Signifikanztest. Keine automatische Freigabe.
+- [x] Modul-Funktionspruefung auf historischen Rental-Prognosen sowie
+  internen Allstate-/House-Preis-Folds ausgefuehrt. Allstate: MAE durchgehend
+  besser, RMSE gemischt; House: beide Metriken gemischt. Keine neue externe
+  Bestaetigung, kein globaler Default.
+
+- [x] Eigene R-Modelle: Public RMSE 95,77 (LightGBM/CatBoost),
+  95,52 / 95,50 (adaptiver Log-Blend), 94,91 (zusaetzlich 25 %
+  Log-XGBoost). Private Score noch unbekannt. Keine fremden Prognosen.
+- [x] Auf gemeinsamen, ueberlappenden Splits 10101–10103 gewann der
+  XGBoost-Blend jeweils 0,13–0,17 RMSE gegen den adaptiven Blend.
+  Dies ist keine unabhaengige Bestaetigung auf anderen Datensaetzen.
+- [x] Log-Modelle mit train-only Smearing halfen bei typischen Preisen,
+  verschlechterten aber die Gruppe ueber 1000. Adaptive Gewichte nur aus
+  prognostizierten Preisen ableiten; Originalskalen-RMSE bewerten.
+- [x] Isolation Forest/SVR, zusaetzliche Interaktionen und Ridge-Stacking
+  lieferten hier keinen belastbaren Vorteil. Die 100 groessten Fehler
+  verursachten rund 30 % des quadratischen Fehlers.
+- [ ] P1: Eigene diverse Regressionsmodelle und adaptive Log-Blends auf
+  mindestens einem weiteren realen Datensatz gegen den einfachen Blend
+  pruefen. Identische Splits, getrennte Kalibrierung, RMSE und Streuung
+  berichten; bei zeitlichen/Objekt-Abhaengigkeiten passende Splits nutzen.
+- [ ] P2: Fehlerkonzentration und Metriken nach Zielbereich berichten;
+  gueltige Extremwerte nicht entfernen. Keine globalen Gewichte aus S7E1.

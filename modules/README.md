@@ -92,3 +92,13 @@ nummerierten Produktionspipeline ist (analog zu `MLR3_Classifikation/analysis/`)
 - `MLR3_Classifikation/modules/README.md` - Klassifikationsseite, mit
   mehreren wortgleichen Backports zu dieser Liste.
 - `adr/` - die einzige ADR-Verzeichnis-Entsprechung in diesem Template.
+# Optional: Zieltransformation und Modellvergleich
+
+`target_transform_validation.R` bietet Log-Smearing aus separaten
+Kalibrierungsprognosen, einen gepaarten Vergleich auf Originalskala und
+Fehlerberichte nach Zielbereich. Nur fuer strikt positive Ziele log-transformieren.
+`compare_regression_candidates()` erwartet bereits zeilengleich ausgerichtete
+Prognosen; die Funktion prueft keine Datenidentitaet oder Leakage. Ein positives
+Gate ersetzt keine unabhaengige Bestaetigung. Kalibrierung nur innerhalb der
+Trainingsdaten schaetzen und die Zielmetrik vorab festlegen. Kein Standardtraining
+wird automatisch geaendert.
