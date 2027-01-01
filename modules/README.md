@@ -102,3 +102,9 @@ Prognosen; die Funktion prueft keine Datenidentitaet oder Leakage. Ein positives
 Gate ersetzt keine unabhaengige Bestaetigung. Kalibrierung nur innerhalb der
 Trainingsdaten schaetzen und die Zielmetrik vorab festlegen. Kein Standardtraining
 wird automatisch geaendert.
+
+`fit_oof_blend_weight()` waehlt optional ein Gewicht auf zeilengleichen
+OOF-Prognosen nach MAE oder RMSE. `predict_oof_blend()` verwendet das
+fixierte Gewicht fuer neue Prognosen. Kalibrierung und Gewichtssuche duerfen
+keine aeusseren Testlabels verwenden. Die Wahl der Metrik bestimmt das
+Optimierungsziel; ein Log-Modell ist nicht automatisch besser.

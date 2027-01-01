@@ -17,6 +17,30 @@ predict_log_target <- function(log_prediction, smearing = 1) {
   prediction
 }
 
+# Inputs must be aligned out-of-fold predictions. Never pass final holdout
+# labels to weight selection. Ties favor the smaller candidate contribution.
+fit_oof_blend_weight <- function(truth, baseline, candidate, metric = "rmse",
+                                 weights = seq(0, 1, by = 0.025)) {
+  stopifnot(metric %in% c("rmse", "mae"), length(truth) > 0L,
+            length(baseline) == length(truth), length(candidate) == length(truth),
+            all(is.finite(c(truth, baseline, candidate))), length(weights) > 0L,
+            all(is.finite(weights)), all(weights >= 0 & weights <= 1))
+  weights <- sort(unique(weights))
+  scores <- vapply(weights, function(w) {
+    error <- truth - ((1 - w) * baseline + w * candidate)
+    if (metric == "rmse") sqrt(mean(error^2)) else mean(abs(error))
+  }, numeric(1))
+  stopifnot(all(is.finite(scores)))
+  list(weight = weights[which.min(scores)], metric = metric,
+       grid = data.frame(weight = weights, score = scores))
+}
+
+predict_oof_blend <- function(baseline, candidate, weight) {
+  stopifnot(length(baseline) == length(candidate), all(is.finite(c(baseline, candidate))),
+            length(weight) == 1L, is.finite(weight), weight >= 0, weight <= 1)
+  (1 - weight) * baseline + weight * candidate
+}
+
 # Predictions must be aligned on the same held-out rows. This gate is a
 # decision aid, not a significance test or a substitute for an outer holdout.
 compare_regression_candidates <- function(truth, baseline, candidate, fold,

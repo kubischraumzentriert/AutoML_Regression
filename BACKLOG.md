@@ -17,6 +17,43 @@ default-inert (kein Eingriff in die bestehende Pipeline).
 
 ---
 
+## Diamonds: Zieltransformation erneut pruefen
+
+Im Projekt `openml-42225-diamonds-regression` erreichte Log-LightGBM mit
+trainingsbasierter Rueckskalierung im internen Holdout RMSE 537.30 statt
+549.03 (rohes LightGBM), MAE 269.63 statt 284.76. In der 5-Fold-CV lagen
+die Mittelwerte dagegen nahe beieinander (575.14 vs. 575.45). Der bisherige
+LightGBM/CatBoost-Blend wurde hier nicht direkt verglichen; der externe Test
+blieb unangetastet. Holdout aus Trainingsdaten, vorherige Exploration moeglich.
+Direkter Vergleich auf rekonstruiertem 120-Holdout: bestehender Blend
+RMSE 547.44 / MAE 290.66, Log-LightGBM RMSE 554.69 / MAE 281.73.
+Ein OOF-gewichteter Log-Blend verbesserte auf drei internen Splits den RMSE:
+547.44 -> 539.97 (Seed 2026), 539.59 -> 532.43 (2027),
+572.06 -> 566.96 (2028). Gewichte und Smearing nur im Entwicklungsteil
+bestimmt; Splits ueberlappen und bisherige Parameterwahl kann die Daten
+bereits gesehen haben. Erste zwei Gewichte waren auf 0.5 begrenzt, dritter
+Test mit vollem Raster. Kein unabhaengiger Beleg. Naechster Schritt:
+in einem zweiten unabhaengigen Regressionsprojekt mit positivem Ziel und
+passender Verlustfunktion pruefen. House Prices Gegenprobe: kein Gewinn
+(Seed 2026: 23634.39 -> 23670.40; 2027: 36120.36 -> 36120.36,
+OOF-Log-Gewicht 0.05 bzw. 0). Feste 60/40-Basis, nicht getunter
+mlr3-Workflow; interne Splits ueberlappen. Details im Projektbericht
+`HOUSE_LOG_BLEND_REPORT.md`. Kandidat bleibt opt-in / experimentell,
+kein Default-Wechsel.
+
+Allstate-Gegenprobe: MAE als Primaermetrik, 40.000-Zeilen-Subset,
+gemeinsame 5-Fold-OOF-Prognosen. Seeds 42574/42575: raw -> Blend
+1220.82 -> 1180.42 und 1184.20 -> 1137.39; RMSE 1923.01 -> 1942.59
+bzw. 1824.82 -> 1820.59. Kein Smearing fuer Median-orientierte MAE-
+Prognosen. Splits ueberlappen; kein Beleg fuer universellen RMSE-Gewinn.
+Optionalen Gewichtshelfer in `modules/target_transform_validation.R`
+ergaenzt und Unit-Tests ausgefuehrt. Keine Aenderung der Standardpipeline.
+Diamonds: externe Prognosen und Wahrheiten existieren bereits; README
+berichtet eine externe Bewertung. Daher keine neue unabhaengige
+Bestaetigung aus diesem Test ableiten und nicht erneut zur Auswahl nutzen.
+
+---
+
 ## Herkunft: Forecasting-/Shift-Projekt (GeoAI Drought, `AStepAheadOfdrought`) - ALLE 5 ERLEDIGT (2026-08-26)
 
 1. **Zeitgeblocktes / rollierendes Resampling als zentrale API - ERLEDIGT,
