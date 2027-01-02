@@ -44,7 +44,8 @@ predict_oof_blend <- function(baseline, candidate, weight) {
 # Predictions must be aligned on the same held-out rows. This gate is a
 # decision aid, not a significance test or a substitute for an outer holdout.
 compare_regression_candidates <- function(truth, baseline, candidate, fold,
-                                         holdout = NULL, metric = "rmse", min_gain = 0) {
+                                         holdout = NULL, metric = "rmse", min_gain = 0,
+                                         development_ids = NULL) {
   stopifnot(metric %in% c("rmse", "mae"), length(min_gain) == 1L,
             is.finite(min_gain), min_gain >= 0, length(truth) > 0L,
             length(baseline) == length(truth), length(candidate) == length(truth),
@@ -58,15 +59,22 @@ compare_regression_candidates <- function(truth, baseline, candidate, fold,
   gains <- folds[, "baseline"] - folds[, "candidate"]
   confirmed <- FALSE
   holdout_gain <- NA_real_
+  oof_gain <- score(truth, baseline) - score(truth, candidate)
   if (!is.null(holdout)) {
-    stopifnot(all(c("truth", "baseline", "candidate") %in% names(holdout)),
+    stopifnot(all(c("truth", "baseline", "candidate", "row_id") %in% names(holdout)),
               length(holdout$truth) > 0L, length(holdout$baseline) == length(holdout$truth),
               length(holdout$candidate) == length(holdout$truth),
               all(is.finite(c(holdout$truth, holdout$baseline, holdout$candidate))))
+    ids_valid <- function(ids, n) length(ids) == n && n > 0L && !anyNA(ids) &&
+      all(nzchar(as.character(ids))) && !anyDuplicated(ids)
+    stopifnot(ids_valid(development_ids, length(truth)),
+              ids_valid(holdout$row_id, length(holdout$truth)),
+              length(intersect(as.character(development_ids), as.character(holdout$row_id))) == 0L)
     holdout_gain <- score(holdout$truth, holdout$baseline) - score(holdout$truth, holdout$candidate)
-    confirmed <- length(gains) >= 2L && mean(gains) > min_gain && holdout_gain > min_gain
+    confirmed <- length(gains) >= 2L && oof_gain > min_gain &&
+      mean(gains) > min_gain && holdout_gain > min_gain
   }
-  list(metric = metric, folds = folds, fold_gains = gains, holdout_gain = holdout_gain,
+  list(metric = metric, folds = folds, fold_gains = gains, oof_gain = oof_gain, holdout_gain = holdout_gain,
        recommend = confirmed)
 }
 

@@ -103,6 +103,24 @@ Gate ersetzt keine unabhaengige Bestaetigung. Kalibrierung nur innerhalb der
 Trainingsdaten schaetzen und die Zielmetrik vorab festlegen. Kein Standardtraining
 wird automatisch geaendert.
 
+Holdout-Bestaetigungen beider Vergleichshelfer benoetigen `development_ids`
+und `holdout$row_id` aus demselben stabilen ID-Namensraum. Doppelte oder
+ueberlappende IDs werden abgewiesen. Gepoolter OOF- und mittlerer Fold-Gewinn
+muessen beide positiv sein; der Holdout muss ebenfalls gewinnen. Die ID-Pruefung
+beweist keine zeitliche oder gruppenbezogene Unabhaengigkeit.
+
+## Optional: Modellentscheidung und Diagnose
+
+`model_decision.R` bewertet zeilengleiche OOF-Prognosen nach MAE oder RMSE.
+Der Holdout kann den OOF-Kandidaten bestaetigen oder verwerfen, aber nicht
+neu ranken. Ohne Holdout bleibt die Baseline aktiv. `residual_diagnostics()`
+liefert Bias, MAE, RMSE nach Zielquantilen und optionalen Segmenten sowie
+den SSE-Anteil der groessten 1% Fehler. Zielsegmente sind nur retrospektiv.
+`should_train_candidate()` begrenzt weitere Experimente nach Zeitbudget
+und bisherigem OOF-Gewinn. Alle Funktionen sind opt-in; Tests:
+`Rscript test_model_decision.R`. Die Aufrufer muessen Split-Identitaet und
+Leakage selbst sicherstellen. Das Gate ist kein Signifikanztest.
+
 `fit_oof_blend_weight()` waehlt optional ein Gewicht auf zeilengleichen
 OOF-Prognosen nach MAE oder RMSE. `predict_oof_blend()` verwendet das
 fixierte Gewicht fuer neue Prognosen. Kalibrierung und Gewichtssuche duerfen

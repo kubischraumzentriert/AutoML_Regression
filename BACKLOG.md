@@ -17,6 +17,18 @@ default-inert (kein Eingriff in die bestehende Pipeline).
 
 ---
 
+## Modellentscheidung und Diagnose: optionale Helfer
+
+`modules/model_decision.R` ergaenzt OOF-Auswahl mit Holdout-Veto,
+Residualdiagnostik und ein Budget-Gate fuer weitere Modellversuche.
+Unit-Tests und schreibgeschuetzte OOF-Gegenprobe fuer Diamonds, House Prices
+und Allstate: siehe `analysis/MODEL_DECISION_VALIDATION.md`. Alle drei
+Projektfaelle bleiben ohne neue Holdout-Bestaetigung bei der Baseline.
+Keine automatische Aenderung der Trainingspipeline. Naechster Schritt:
+Gate in einem neuen Projekt mit vorab reserviertem Holdout erproben.
+
+---
+
 ## Diamonds: Zieltransformation erneut pruefen
 
 Im Projekt `openml-42225-diamonds-regression` erreichte Log-LightGBM mit
